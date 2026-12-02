@@ -4,9 +4,9 @@ import ipaddress
 from urllib.parse import urlparse,urljoin
 
 import httpx
-import trafilature
+import trafilatura
 from bs4 import BeautifulSoup
-from fastAPI.AI_RAG.app.services.file_extraction.xls_extraction import xls_processor
+
 
 MAX_RESPONSE_SIZE=2*1024*1024  #2MB
 MAX_CONTENT_LENGTH=20000
@@ -71,7 +71,7 @@ def extract_content(html:str):
 
 
     description=(
-        metadata.description is metadata
+        metadata.description if metadata
         else None
     )
     
@@ -80,7 +80,7 @@ def extract_content(html:str):
         for tag in soup([
             "script","style","nav","footer","header","aside","form","noscript"
         ]):
-        tag.decompose()
+            tag.decompose()
 
         main_content=(
             soup.find("article") or soup.find("main") or soup.body or soup
@@ -174,7 +174,7 @@ def read_webpage(url:str):
                 }
 
         return {
-            "success": False,
+            "success": False,from fastAPI.AI_RAG.app.services.file_extraction.xls_extraction import xls_processor
             "error": "Unable to read webpage"
         }
 
