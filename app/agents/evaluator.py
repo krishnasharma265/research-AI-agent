@@ -1,7 +1,7 @@
 from services.ai_service import LLM_call
 import json
 
-def evaluation(prompt,observations,agent_state):
+def evaluation(prompt,tasks,observations,agent_state):
     context = [
         {
             "role": "system",
@@ -13,7 +13,9 @@ def evaluation(prompt,observations,agent_state):
                 "objective": agent_state["objective"],
                 "existing_plan": agent_state["plan"],
                 "completed_tasks": agent_state["completed_tasks"],
-                "observations_regarding_existing_plan_tasks":observations
+                "previous_observstions":agent_state["observations"],
+                "current_tasks":tasks,
+                "observations_regarding_current_tasks":observations
             })
         }
     ]
@@ -23,8 +25,9 @@ def evaluation(prompt,observations,agent_state):
 
     return response
 
-    # {
+    # {   
+    #     "What_information_still_need":"information"
     #     "tasks_completed":[t1,t2,t3....],
     #     "combined_observation":observation,
-    #     "loop_status":"continue/ends"
+    #     "loop_status":"continue/finish    "
     # }

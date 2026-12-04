@@ -1,7 +1,7 @@
 from agents.planner import generate_plan
 from agents.executor import task_executor
 from agents.evaluator import evaluation
-from agents.reporter import 
+from agents.reporter import make_report
 from agents.prompt_manager import prompt_selector
 
 from core.config import settings
@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from schema.user_query import MessageCreate
 import json
 from services.ai_service import LLM_call
+from basic.app.agents.reporter import make_report
 
 
 router=APIRouter()
@@ -24,6 +25,8 @@ async def autopromting(query: MessageCreate,
 
     agent_state={
         "objective": "",
+
+        "information_still_needed":"",
 
         "plan": [],
 
@@ -84,10 +87,12 @@ async def autopromting(query: MessageCreate,
 
             if agent_state["status"]=="evaluation":
                 prompt=prompt_selector(agent_state["status"])
-                response=evaluation(prompt,observations,agent_state)
+                response=evaluation(prompt,response["tasks"],response["observations"],agent_state)
 
                 agent_state["completed_tasks"]=response["tasks_completed"]
                 agent_state["observations"].append(response["combined_observation"])
+
+                agent_state["information_still_needed"]=response["information_needed"]
 
                 
                 agent_state["status"]=response["loop_status"]
@@ -98,7 +103,10 @@ async def autopromting(query: MessageCreate,
         
             else:
                 # final report 
-                return "final report step still been update"
+                prompt=prompt_selector("final_report")
+                report=make_report(prompt,agent_state)
+                agent_state["final_report"]=report["report"]
+                return agent_state["final_report"]
 
             agent_state["iteration"]+=1
 

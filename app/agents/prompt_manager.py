@@ -6,18 +6,21 @@ from prompts.evaluation import evaluation
 from prompts.final_report import report
 
 
-get_prompt={
-    "initial":system,
-    "planning":system+planning,
-    "execution":system+execution,
-    "evaluation":system+evaluation,
-    "final_report":system+report
-}
+SEP = "\n\n" + "=" * 60 + "\n\n"
 
+get_prompt = {
+    "initial": system + SEP + objective,
+    "planning": system + SEP + planning,
+    "execution": system + SEP + execution,
+    "evaluation": system + SEP + evaluation,
+    "final_report": system + SEP + report,
+}
 
 def prompt_selector(agent_state):
 
     prompt=get_prompt(agent_state["status"])
+    if status not in PROMPTS:
+        raise ValueError(f"Unknown stage '{status}'. Valid: {list(PROMPTS)}")
 
     return prompt
 
