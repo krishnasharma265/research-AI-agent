@@ -1,5 +1,5 @@
 
-from prompts.system_prompt import system
+from prompts.system_prompt import system,objective
 from prompts.planning_prompt import planning
 from prompts.execution import execution
 from prompts.evaluation import evaluation

@@ -40,7 +40,7 @@ async def autopromting(query: MessageCreate,
 
         "iteration": 0,
 
-        "max_iterations": 15,
+        "max_iterations":4  ,
 
         "status": "initial",
 
@@ -54,27 +54,27 @@ async def autopromting(query: MessageCreate,
     #     {"role":"user","content":query.content}
     # ]
     
-    while agent_state["iteration"]<agent_state["max_iterations"]:
-        try:
-            
-            # formatted.append({"role":"assistant","content":json.dumps(answer["content"])})
-            # print(json.dumps(answer["content"]))
-            prompt=prompt_selector(agent_state["status"])
+    try:
+        # 1) objective
+        out = await LLM_call([
+            {"role": "system", "content": prompt_selector("initial")},
+            {"role": "user", "content": query.content},
+        ])
+        agent_state["objective"] = out["objective"]
 
-            if agent_state["status"]=="initial":
-                formatted=[{"role":"system","content":prompt},{"role":"user","content":query.content}]
-                objective =await LLM_call(formatted)["objective"]
-                agent_state["objective"]=objective
-                agent_state["status"]="planning"
+        while agent_state["iteration"]<agent_state["max_iterations"]:
+        
+            
+            agent_state["status"]="planning"
+   
+
+            
 
             if agent_state["status"]=="planning":
                 prompt=prompt_selector(agent_state["status"])
-                response=generate_plan(prompt,agent_state)
+                plan=await generate_plan(prompt,agent_state)
 
-                agent_state["plan"]=[]
-
-                for task in response:
-                    agent_state["plan"].append(task)
+                agent_state["plan"]=plan["tasks"]
                 
                 agent_state["status"]="execution"
             
@@ -82,18 +82,18 @@ async def autopromting(query: MessageCreate,
             if agent_state["status"]=="execution":
                 prompt=prompt_selector(agent_state["status"])
 
-                response=task_executor(prompt,agent_state)
+                executed=await task_executor(prompt,agent_state)
+
+                agent_state["tool_results"].append(executed["observations"])
                 agent_state["status"]="evaluation"
 
             if agent_state["status"]=="evaluation":
                 prompt=prompt_selector(agent_state["status"])
                 response=evaluation(prompt,response["tasks"],response["observations"],agent_state)
 
-                agent_state["completed_tasks"]=response["tasks_completed"]
-                agent_state["observations"].append(response["combined_observation"])
-
-                agent_state["information_still_needed"]=response["information_needed"]
-
+                ev = await evaluation(prompt,
+                                  executed["tasks"], executed["observations"], agent_state)
+                agent_state["evaluation"] = ev
                 
                 agent_state["status"]=response["loop_status"]
 
@@ -112,8 +112,8 @@ async def autopromting(query: MessageCreate,
 
      
             
-            
 
-        except Exception as e:
-            
-            return f"AI service is temporarily unavailable. because {str(e)}"
+
+    except Exception as e:
+        
+        return f"AI service is temporarily unavailable. because {str(e)}"
