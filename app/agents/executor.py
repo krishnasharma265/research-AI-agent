@@ -38,7 +38,7 @@ async def _run_task(prompt,task):
     ]
     return await LLM_call(context)
 
-def task_executor(prompt,agent_state):
+async def task_executor(prompt,agent_state):
     tasks=agent_state["plan"]
 
     outcomes=await asyncio.gather(*[_run_task(prompt,t) for t in tasks],return_exceptions=True)

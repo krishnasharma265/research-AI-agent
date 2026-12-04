@@ -16,10 +16,10 @@ get_prompt = {
     "final_report": system + SEP + report,
 }
 
-def prompt_selector(agent_state):
+async def prompt_selector(agent_state):
 
-    prompt=get_prompt(agent_state["status"])
-    if status not in PROMPTS:
+    prompt=get_prompt[agent_state["status"]]
+    if agent_state["status"] not in get_prompt:
         raise ValueError(f"Unknown stage '{status}'. Valid: {list(PROMPTS)}")
 
     return prompt

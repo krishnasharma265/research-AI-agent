@@ -1,7 +1,7 @@
 from services.ai_service import LLM_call
 import json
 
-def evaluation(prompt,tasks,observations,agent_state):
+async def evaluation(prompt,tasks,observations,agent_state):
     context = [
         {
             "role": "system",

@@ -3,7 +3,7 @@ import json
 
 
 ## if information_still_needed is empty then make plan from starting otherwise generate plan according to information_stil needed
-def generate_plan(prompt,agent_state):
+async def generate_plan(prompt,agent_state):
     
     context = [
         {
@@ -21,7 +21,8 @@ def generate_plan(prompt,agent_state):
         }
     ]
 
-    response_plan=await LLM_call(context)## """First round: full plan. Later rounds: only tasks for information_still_needed. Returns {"tasks": [...]}"""
+    response_plan=await LLM_call(context)    
+    ## """First round: full plan. Later rounds: only tasks for information_still_needed. Returns {"tasks": [...]}"""
 
     return response_plan
 

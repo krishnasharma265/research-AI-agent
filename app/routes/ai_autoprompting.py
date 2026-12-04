@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from schema.user_query import MessageCreate
 import json
 from services.ai_service import LLM_call
-from basic.app.agents.reporter import make_report
+
 
 
 router=APIRouter()
@@ -53,13 +53,20 @@ async def autopromting(query: MessageCreate,
     #     {"role":"system","content":system_prompt},
     #     {"role":"user","content":query.content}
     # ]
-    
+    sys_prompt = await prompt_selector(agent_state)
+            
     try:
         # 1) objective
-        out = await LLM_call([
-            {"role": "system", "content": prompt_selector("initial")},
-            {"role": "user", "content": query.content},
-        ])
+        agent_state["status"]="initial"
+        try:
+            out = await LLM_call([
+                {"role": "system", "content": sys_prompt},
+                {"role": "user", "content": query.content},
+            ])
+        except Exception as e:
+            return f"error is in first part {e}"
+        
+
         agent_state["objective"] = out["objective"]
 
         while agent_state["iteration"]<agent_state["max_iterations"]:
@@ -71,8 +78,11 @@ async def autopromting(query: MessageCreate,
             
 
             if agent_state["status"]=="planning":
-                prompt=prompt_selector(agent_state["status"])
+                prompt=await prompt_selector(agent_state)
+                
+    
                 plan=await generate_plan(prompt,agent_state)
+                
 
                 agent_state["plan"]=plan["tasks"]
                 
@@ -80,7 +90,7 @@ async def autopromting(query: MessageCreate,
             
 
             if agent_state["status"]=="execution":
-                prompt=prompt_selector(agent_state["status"])
+                prompt=await prompt_selector(agent_state)
 
                 executed=await task_executor(prompt,agent_state)
 
@@ -88,8 +98,8 @@ async def autopromting(query: MessageCreate,
                 agent_state["status"]="evaluation"
 
             if agent_state["status"]=="evaluation":
-                prompt=prompt_selector(agent_state["status"])
-                response=evaluation(prompt,response["tasks"],response["observations"],agent_state)
+                prompt=await prompt_selector(agent_state)
+                # response=evaluation(prompt,response["tasks"],response["observations"],agent_state)
 
                 ev = await evaluation(prompt,
                                   executed["tasks"], executed["observations"], agent_state)

@@ -1,7 +1,7 @@
 from services.ai_service import LLM_call
+import json
 
-
-def make_report(prompt,agent_state):
+async def make_report(prompt,agent_state):
     
     context = [
         {
