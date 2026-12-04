@@ -63,7 +63,7 @@ async def autopromting(query: MessageCreate,
         agent_state["objective"] = out["objective"]
 
         while agent_state["iteration"]<agent_state["max_iterations"]:
-        
+            agent_state["iteration"]+=1
             
             agent_state["status"]="planning"
    
@@ -95,21 +95,19 @@ async def autopromting(query: MessageCreate,
                                   executed["tasks"], executed["observations"], agent_state)
                 agent_state["evaluation"] = ev
                 
-                agent_state["status"]=response["loop_status"]
+                for task_id in ev["tasks_completed"]:
+                    if task_id not in agent_state["completed_tasks"]:
+                        agent_state["completed_tasks"].append(task_id)
+                agent_state["observations"].append(ev["combined_observation"])
+                agent_state["information_still_needed"] = ev["information_needed"]
 
-            if agent_state["status"]=="continue":
-
-                agent_state["status"]="planning"
-        
-            else:
-                # final report 
-                prompt=prompt_selector("final_report")
-                report=make_report(prompt,agent_state)
-                agent_state["final_report"]=report["report"]
-                return agent_state["final_report"]
-
-            agent_state["iteration"]+=1
-
+                if ev["loop_status"] != "continue" or not ev["information_needed"]:
+                    break
+                
+        agent_state["status"] = "final_report"
+        result = await make_report(prompt_selector("final_report"), agent_state)
+        agent_state["final_report"] = result["report"]
+        return agent_state["final_report"]
      
             
 
