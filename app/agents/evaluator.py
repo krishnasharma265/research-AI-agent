@@ -1,5 +1,5 @@
 from services.ai_service import LLM_call
-
+import json
 
 def evaluation(prompt,observations,agent_state):
     context = [
@@ -18,7 +18,7 @@ def evaluation(prompt,observations,agent_state):
         }
     ]
 
-    response=LLM_call(context)### gives which task is compleeted and the combined observation 
+    response=await LLM_call(context)### gives which task is compleeted and the combined observation 
 
 
     return response

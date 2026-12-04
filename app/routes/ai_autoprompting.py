@@ -46,20 +46,21 @@ async def autopromting(query: MessageCreate,
         "final_report": None
     }
 
-    formatted=[
-        {"role":"system","content":system_prompt},
-        {"role":"user","content":query.content}
-    ]
+    # formatted=[
+    #     {"role":"system","content":system_prompt},
+    #     {"role":"user","content":query.content}
+    # ]
     
     while agent_state["iteration"]<agent_state["max_iterations"]:
         try:
             
             # formatted.append({"role":"assistant","content":json.dumps(answer["content"])})
             # print(json.dumps(answer["content"]))
+            prompt=prompt_selector(agent_state["status"])
 
             if agent_state["status"]=="initial":
                 formatted=[{"role":"system","content":prompt},{"role":"user","content":query.content}]
-                objective =LLM_call(formatted)["objective"]
+                objective =await LLM_call(formatted)["objective"]
                 agent_state["objective"]=objective
                 agent_state["status"]="planning"
 
@@ -78,7 +79,7 @@ async def autopromting(query: MessageCreate,
             if agent_state["status"]=="execution":
                 prompt=prompt_selector(agent_state["status"])
 
-                observations=task_executor(prompt,agent_state)
+                response=task_executor(prompt,agent_state)
                 agent_state["status"]="evaluation"
 
             if agent_state["status"]=="evaluation":

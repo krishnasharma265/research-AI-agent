@@ -169,8 +169,7 @@ def read_webpage(url:str):
                 
                 return {
                     "success": True,
-                    "url": current_url,
-                    **extracted_data
+                    "url": **extracted_data
                 }
 
         return {

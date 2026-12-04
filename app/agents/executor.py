@@ -11,12 +11,24 @@ def task_executor(prompt,agent_state):
         websearches=web_search(task["description"])["results"]
         observ=[]
         for search in websearches:
-            url,data=read_webpage(search["url"])["url"]
-            observ.append(data)
+            response=read_webpage(search["url"])
+            if response["success"]==True:
+                data=response["url"]
+                observ.append(data)
+
+            
         
         observations.append(observ)
 
-    return observations
+    return {
+        "tasks":tasks,
+        "observations":observations
+    }
+
+    # {
+    #     "tasks":tasks,
+    #     "observations":observations
+    # }
             
 
 

@@ -1,5 +1,5 @@
 from services.ai_service import LLM_call
-
+import json
 
 
 
@@ -20,7 +20,7 @@ def generate_plan(prompt,agent_state):
         }
     ]
 
-    response_plan=LLM_call(context)## give  plan(tasks)  [] list format
+    response_plan=await LLM_call(context)## give  plan(tasks)  [] list format
 
     return response_plan
 
