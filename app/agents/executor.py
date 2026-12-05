@@ -2,7 +2,8 @@ from tools.websearch import web_search
 from tools.webpage_reader import read_webpage
 import json
 import asyncio
-from services.ai_service import LLM_call
+# from services.ai_service import LLM_call
+from services.ergo_llm import LLM_call
 
 
 MAX_PAGES_PER_TASK = 3
@@ -21,6 +22,9 @@ async def _run_task(prompt,task):
     pages=[]
     errors = []
 
+    if search and not search.get("success") and search.get("error"):
+        errors.append(f"search -> {search['error']}")
+
     for item in results:
         if len(pages) >= MAX_PAGES_PER_TASK:
             break
@@ -33,8 +37,8 @@ async def _run_task(prompt,task):
 
             pages.append({
                 "url": item["url"],
-                "title": item.get("title", "") or item.get("title", ""),
-                "content": (page.get("content") or "")[:MAX_CHARS_PER_PAGE],
+                "title": item.get("title", ""),
+                "content": text[:MAX_CHARS_PER_PAGE],
             })
         else:
             errors.append(f"{item['url']} -> {(page or {}).get('error', 'unknown')}")
@@ -56,7 +60,7 @@ async def _run_task(prompt,task):
     ]
 
     async with _sem:                       # avoid bursts that hit the token limit
-        return await LLM_call(context, max_tokens=2048)
+        return await LLM_call(context, max_tokens=8192)
 
 
 async def task_executor(prompt,agent_state):

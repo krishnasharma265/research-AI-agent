@@ -11,7 +11,8 @@ from database.connection import get_db
 from sqlalchemy.orm import Session
 from schema.user_query import MessageCreate
 import json
-from services.ai_service import LLM_call
+# from services.ai_service import LLM_call
+from services.ergo_llm import LLM_call
 
 
 

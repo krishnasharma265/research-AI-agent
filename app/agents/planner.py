@@ -1,4 +1,5 @@
-from services.ai_service import LLM_call
+# from services.ai_service import LLM_call
+from services.ergo_llm import LLM_call
 import json
 
 
