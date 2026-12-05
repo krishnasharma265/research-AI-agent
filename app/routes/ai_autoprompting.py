@@ -59,13 +59,12 @@ async def autopromting(query: MessageCreate,
     try:
         # 1) objective
         agent_state["status"]="initial"
-        try:
-            out = await LLM_call([
-                {"role": "system", "content": sys_prompt},
-                {"role": "user", "content": query.content},
-            ])
-        except Exception as e:
-            return f"error is in first part {e}"
+        
+        out = await LLM_call([
+            {"role": "system", "content": sys_prompt},
+            {"role": "user", "content": query.content},
+        ])
+    
         
 
         agent_state["objective"] = out["objective"]
@@ -84,7 +83,7 @@ async def autopromting(query: MessageCreate,
     
                 plan=await generate_plan(prompt,agent_state)
                 
-                print(plan)
+                # print(plan)
                 agent_state["plan"]=plan["tasks"]
                 
                 agent_state["status"]="execution"
@@ -95,7 +94,7 @@ async def autopromting(query: MessageCreate,
                
                 executed=await task_executor(prompt,agent_state)
                 
-                print(executed)
+                # print(executed)
 
                 agent_state["tool_results"].append(executed["observations"])
                 agent_state["status"]="evaluation"
@@ -107,7 +106,7 @@ async def autopromting(query: MessageCreate,
                 ev = await evaluation(prompt,
                                   executed["tasks"], executed["observations"], agent_state)
                 agent_state["evaluation"] = ev
-                print(ev)
+                # print(ev)
                 
                 for task_id in ev["tasks_completed"]:
                     if task_id not in agent_state["completed_tasks"]:
