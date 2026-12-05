@@ -17,11 +17,11 @@ get_prompt = {
 }
 
 async def prompt_selector(agent_state):
-
-    prompt=get_prompt[agent_state["status"]]
     if agent_state["status"] not in get_prompt:
         raise ValueError(f"Unknown stage '{status}'. Valid: {list(PROMPTS)}")
 
+    prompt=get_prompt[agent_state["status"]]
+   
     return prompt
 
 

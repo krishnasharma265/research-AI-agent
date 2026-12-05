@@ -13,7 +13,7 @@ async def evaluation(prompt,tasks,observations,agent_state):
                 "objective": agent_state["objective"],
                 "existing_plan": agent_state["plan"],
                 "completed_tasks": agent_state["completed_tasks"],
-                "previous_observstions":agent_state["observations"],
+                "previous_observations":agent_state["observations"],
                 "current_tasks":tasks,
                 "observations_regarding_current_tasks":observations
             })

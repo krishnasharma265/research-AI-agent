@@ -83,7 +83,7 @@ async def autopromting(query: MessageCreate,
     
                 plan=await generate_plan(prompt,agent_state)
                 
-
+                print(plan)
                 agent_state["plan"]=plan["tasks"]
                 
                 agent_state["status"]="execution"
@@ -91,8 +91,10 @@ async def autopromting(query: MessageCreate,
 
             if agent_state["status"]=="execution":
                 prompt=await prompt_selector(agent_state)
-
+               
                 executed=await task_executor(prompt,agent_state)
+                
+                print(executed)
 
                 agent_state["tool_results"].append(executed["observations"])
                 agent_state["status"]="evaluation"
@@ -104,6 +106,7 @@ async def autopromting(query: MessageCreate,
                 ev = await evaluation(prompt,
                                   executed["tasks"], executed["observations"], agent_state)
                 agent_state["evaluation"] = ev
+                print(ev)
                 
                 for task_id in ev["tasks_completed"]:
                     if task_id not in agent_state["completed_tasks"]:
@@ -115,7 +118,8 @@ async def autopromting(query: MessageCreate,
                     break
                 
         agent_state["status"] = "final_report"
-        result = await make_report(prompt_selector("final_report"), agent_state)
+        prompt=await prompt_selector(agent_state)
+        result = await make_report(prompt, agent_state)
         agent_state["final_report"] = result["report"]
         return agent_state["final_report"]
      

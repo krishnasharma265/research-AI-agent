@@ -6,16 +6,25 @@ from services.ai_service import LLM_call
 
 
 MAX_PAGES_PER_TASK = 3
-MAX_CHARS_PER_PAGE = 6000
+MAX_CHARS_PER_PAGE = 3000
+CONCURRENCY = 2   
+CANDIDATE_URLS = 6  
+
+
+_sem = asyncio.Semaphore(CONCURRENCY)
 
 
 async def _run_task(prompt,task):
     search=await asyncio.to_thread(web_search,task["description"])
-    results= (search or {}).get("results",[])[:MAX_PAGES_PER_TASK]
+    results= (search or {}).get("results",[])[:CANDIDATE_URLS]
 
     pages=[]
+    errors = []
 
     for item in results:
+        if len(pages) >= MAX_PAGES_PER_TASK:
+            break
+
         page=await asyncio.to_thread(read_webpage,item["url"])
 
         if page and page.get("success"):
@@ -24,19 +33,31 @@ async def _run_task(prompt,task):
 
             pages.append({
                 "url": item["url"],
-                "title": item.get("title", ""),
-                "content": text[:MAX_CHARS_PER_PAGE],
+                "title": item.get("title", "") or item.get("title", ""),
+                "content": (page.get("content") or "")[:MAX_CHARS_PER_PAGE],
             })
+        else:
+            errors.append(f"{item['url']} -> {(page or {}).get('error', 'unknown')}")
+
 
     if not pages:
-        return {"task_id": task["id"], "findings": [],
-                "gaps": "No readable web pages were found for this search query."}
+        print(f"[executor] {task['id']} query={task['description']!r} "
+              f"search_results={len(results)} errors={errors}")
+        return {
+            "task_id": task["id"],
+            "findings": [],
+            "gaps": f"No readable pages. Search returned {len(results)} results. "
+                    f"Read errors: {errors[:3]}",
+        }
 
     context = [
         {"role": "system", "content": prompt},
         {"role": "user", "content": json.dumps({"task": task, "pages": pages})},
     ]
-    return await LLM_call(context)
+
+    async with _sem:                       # avoid bursts that hit the token limit
+        return await LLM_call(context, max_tokens=2048)
+
 
 async def task_executor(prompt,agent_state):
     tasks=agent_state["plan"]
