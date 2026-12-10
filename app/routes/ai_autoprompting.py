@@ -6,7 +6,7 @@ from agents.prompt_manager import prompt_selector
 
 from core.config import settings
 import asyncio
-from fastapi import APIRouter,Depends
+from fastapi import APIRouter,Depends,HTTPException
 from database.connection import get_db
 from sqlalchemy.orm import Session
 from schema.user_query import MessageCreate
@@ -24,12 +24,15 @@ async def autopromting(query: MessageCreate,
     db:Session=Depends(get_db)
     ):
 
-    agent_state={
+    agent_state = {
+
         "objective": "",
 
-        "information_still_needed":"",
+        "information_still_needed": [],
 
         "plan": [],
+
+        "plan_history": [],
 
         "current_task": None,
 
@@ -39,13 +42,19 @@ async def autopromting(query: MessageCreate,
 
         "observations": [],
 
+        "known_urls": [],
+
+        "available_documents": [],
+
         "iteration": 0,
 
-        "max_iterations":4  ,
+        "max_iterations": 4,
 
         "status": "initial",
 
         "evaluation": None,
+
+        "termination_reason": None,
 
         "final_report": None
     }
@@ -84,7 +93,20 @@ async def autopromting(query: MessageCreate,
                 plan=await generate_plan(prompt,agent_state)
                 
                 # print(plan)
-                agent_state["plan"]=plan["tasks"]
+                tasks = plan["tasks"]
+
+                if not tasks:
+
+                    agent_state["termination_reason"] = (
+                        "Planner returned no executable tasks"
+                    )
+
+                    break
+
+                agent_state["plan"] = tasks
+                return agent_state["plan"]
+
+                agent_state["plan_history"].extend(tasks)
                 
                 agent_state["status"]="execution"
             
@@ -96,7 +118,19 @@ async def autopromting(query: MessageCreate,
                 
                 # print(executed)
 
-                agent_state["tool_results"].append(executed["observations"])
+                agent_state["tool_results"].append({
+                    "iteration": agent_state["iteration"],
+                    "tasks": executed["tasks"],
+                    "observations": executed["observations"]
+                })
+
+                for url in executed.get("discovered_urls", []):
+
+                    if url not in agent_state["known_urls"]:
+
+                        agent_state["known_urls"].append(url)
+
+
                 agent_state["status"]="evaluation"
 
             if agent_state["status"]=="evaluation":
@@ -111,10 +145,25 @@ async def autopromting(query: MessageCreate,
                 for task_id in ev["tasks_completed"]:
                     if task_id not in agent_state["completed_tasks"]:
                         agent_state["completed_tasks"].append(task_id)
+
+
                 agent_state["observations"].append(ev["combined_observation"])
                 agent_state["information_still_needed"] = ev["information_needed"]
 
-                if ev["loop_status"] != "continue" or not ev["information_needed"]:
+                if ev["loop_status"] != "continue":
+
+                    agent_state["termination_reason"] = (
+                        f"Evaluator returned: {ev['loop_status']}"
+                    )
+
+                    break
+
+                if not ev["information_needed"]:
+
+                    agent_state["termination_reason"] = (
+                        "Evaluator identified no remaining gaps"
+                    )
+
                     break
                 
         agent_state["status"] = "final_report"
