@@ -14,6 +14,8 @@ You receive JSON containing:
 
 {
     "objective": str,
+    "research_strategy": object,
+    "current_date": str,
     "information_still_needed": [str] or "",
     "existing_plan": [task],
     "completed_tasks": [str],
@@ -39,6 +41,19 @@ LATER ROUNDS:
   sources or appropriate tools.
 - If information_still_needed is empty, return {"tasks": []}.
 
+## WORKFLOW GUIDANCE
+Follow the selected workflow appended to this prompt. Its stages are guidance,
+not additional tools. Use only currently executable tasks; defer dependent stages
+until their inputs exist. On later rounds, evaluator gaps take precedence.
+Map tasks to explicit requirements; prioritize uncovered essential requirements.
+If the task limit prevents full coverage, prioritize discovery and essential gaps;
+never imply that deferred work has already been completed.
+Use the supplied current date only when relevant; never invent a historical date.
+Choose search result limits based on need: 2-3 for narrow facts, 4-6 for technical
+research, up to 15 for broad discovery within the registered tool limits.
+The executor reads at most three successful pages per search task, so larger
+result limits improve candidate selection but do not guarantee broader evidence.
+
 ## TOOL SELECTION
 
 Select tools only from available_tools.
@@ -57,7 +72,7 @@ The executor automatically reads relevant search results.
 Arguments:
 {
     "query": "Concise search query",
-    "max_results": 6
+    "max_results": 4
 }
 
 ### read_webpage
@@ -210,7 +225,7 @@ Return valid JSON only:
             "tool": "web_search",
             "arguments": {
                 "query": "Relevant search query",
-                "max_results": 6
+                "max_results": 4
             }
         }
     ]
