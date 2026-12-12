@@ -1,6 +1,9 @@
 from crawl4ai import AsyncWebCrawler, BrowserConfig, CrawlerRunConfig
 
 
+MAX_CHARS_PER_PAGE = 5000
+
+
 async def read_webpage(url: str) -> dict:
     try:
         async with AsyncWebCrawler(config=BrowserConfig(headless=True)) as crawler:
@@ -10,6 +13,6 @@ async def read_webpage(url: str) -> dict:
             markdown = result.markdown
             content = getattr(markdown, 'raw_markdown', markdown) or ''
             return {'success': bool(content), 'url': result.url,
-                    'content': str(content)[:20000]}
+                    'content': str(content)[:MAX_CHARS_PER_PAGE]}
     except Exception as exc:
         return {'success': False, 'error': str(exc)}

@@ -21,7 +21,7 @@ TOOL_SCHEMAS = [
             "Discover relevant webpages, documentation, "
             "research papers, repositories and public information. "
             "Use when relevant source URLs are unknown. "
-            "The executor automatically reads relevant search results."
+            "Returns search results and reads up to three relevant webpages."
         ),
 
         "arguments": {

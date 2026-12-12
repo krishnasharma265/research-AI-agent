@@ -9,6 +9,11 @@ import scrapy
 from scrapy.crawler import CrawlerProcess
 
 
+MAX_CRAWL_PAGES = 30
+MAX_CRAWL_DEPTH = 3
+MAX_CHARS_PER_PAGE = 5000
+
+
 class ResearchSpider(scrapy.Spider):
     name = 'research'
 
@@ -24,14 +29,14 @@ class ResearchSpider(scrapy.Spider):
             return
         self.count += 1
         yield {'url': response.url, 'title': response.css('title::text').get(),
-               'content': ' '.join(response.xpath('//body//text()[not(ancestor::script or ancestor::style or ancestor::nav)]').getall())[:20000]}
+               'content': ' '.join(response.xpath('//body//text()[not(ancestor::script or ancestor::style or ancestor::nav)]').getall())[:MAX_CHARS_PER_PAGE]}
         for href in response.css('a::attr(href)').getall():
             yield response.follow(href, callback=self.parse)
 
 
-async def crawl_website(url: str, max_pages: int = 10, max_depth: int = 2) -> dict:
-    max_pages = min(max(1, max_pages), 30)
-    max_depth = min(max(1, max_depth), 3)
+async def crawl_website(url: str, max_pages: int = 5, max_depth: int = 1) -> dict:
+    max_pages = min(max(1, max_pages), MAX_CRAWL_PAGES)
+    max_depth = min(max(1, max_depth), MAX_CRAWL_DEPTH)
     try:
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / 'pages.json'
