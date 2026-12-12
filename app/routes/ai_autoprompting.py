@@ -26,6 +26,9 @@ async def autopromting(query: MessageCreate,
     ):
 
     agent_state = {
+        "user_query": query.content,
+
+        "research_strategy": {},
 
         "objective": "",
 
@@ -105,7 +108,7 @@ async def autopromting(query: MessageCreate,
                     break
 
                 agent_state["plan"] = tasks
-                return agent_state["plan"]
+                
 
                 agent_state["plan_history"].extend(tasks)
                 
@@ -151,7 +154,7 @@ async def autopromting(query: MessageCreate,
                 agent_state["observations"].append(ev["combined_observation"])
                 agent_state["information_still_needed"] = ev["information_needed"]
 
-                if ev["loop_status"] != "continue":
+                if ev["loop_status"] == "finish":
 
                     agent_state["termination_reason"] = (
                         f"Evaluator returned: {ev['loop_status']}"
@@ -171,11 +174,20 @@ async def autopromting(query: MessageCreate,
         prompt=await prompt_selector(agent_state)
         result = await make_report(prompt, agent_state)
         agent_state["final_report"] = result["report"]
+
+        agent_state["status"] = "completed"
         return agent_state["final_report"]
      
             
 
 
-    except Exception as e:
+    except Exception as exc:
+
+        agent_state["status"] = "failed"
+
         
-        return f"AI service is temporarily unavailable. because {str(e)}"
+
+        raise HTTPException(
+            status_code=500,
+            detail="Research agent failed to complete the request."
+        ) from exc
