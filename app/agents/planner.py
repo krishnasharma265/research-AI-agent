@@ -4,7 +4,7 @@ from datetime import date
 from services.ergo_llm import LLM_call
 from tools.registory import get_tool_schemas
 from prompts.strategy_prompt import strategy
-from workflows.registry import get_workflow_schemas, load_workflow, WORKFLOWS
+from workflows.registory import get_workflow_schemas, load_workflow, WORKFLOWS
 
 MAX_TASKS_PER_PLAN = 6
 
