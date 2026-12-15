@@ -42,8 +42,7 @@ def get_workflow_schemas():
 
 def load_workflow(name):
 
-    if name not in WORKFLOWS:
-        raise ValueError(f"Unknown workflow: {name}")
+    
 
     return (ROOT / f"{name}.md").read_text(
         encoding="utf-8"

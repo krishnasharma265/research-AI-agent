@@ -93,7 +93,7 @@ async def autopromting(query: MessageCreate,
             if agent_state["status"]=="planning":
                 prompt=await prompt_selector(agent_state)
                 
-    
+                 
                 plan=await generate_plan(prompt,agent_state)
                 
                 # print(plan)
@@ -111,8 +111,11 @@ async def autopromting(query: MessageCreate,
                 
 
                 agent_state["plan_history"].extend(tasks)
+            
                 
                 agent_state["status"]="execution"
+
+                
             
 
             if agent_state["status"]=="execution":

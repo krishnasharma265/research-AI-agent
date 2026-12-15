@@ -89,9 +89,10 @@ async def generate_plan(prompt, agent_state):
     if (history or completed) and not gaps:
         return {'tasks': []}
 
-    if 'research_strategy' not in agent_state:
+    if not agent_state["research_strategy"] :
         agent_state['research_strategy'] = await select_strategy(agent_state['objective'])
-    selected = agent_state['research_strategy']
+    selected = agent_state["research_strategy"]
+    
     schemas = get_tool_schemas()
     documents = agent_state.get('available_documents', [])
     context = [
@@ -108,5 +109,10 @@ async def generate_plan(prompt, agent_state):
             'available_documents': documents,
         }, ensure_ascii=False)},
     ]
+    
     response = as_object(await LLM_call(context))
-    return validate_plan(response, history, completed, schemas, documents)
+
+    x= validate_plan(response, history, completed, schemas, documents)
+    
+    return x
+
